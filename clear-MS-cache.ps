@@ -1,0 +1,16 @@
+# Run as Administrator
+
+Get-Process WINWORD,EXCEL,POWERPNT,OUTLOOK,ONENOTE -ErrorAction SilentlyContinue | Stop-Process -Force
+
+@(
+"$env:LOCALAPPDATA\Microsoft\Office\Licenses",
+"$env:LOCALAPPDATA\Microsoft\IdentityCache",
+"$env:LOCALAPPDATA\Microsoft\OneAuth",
+"$env:LOCALAPPDATA\Microsoft\TokenBroker"
+) | ForEach-Object {
+    if (Test-Path $_) { Remove-Item $_ -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
+Remove-Item "HKCU:\Software\Microsoft\Office\16.0\Common\Identity" -Recurse -Force -ErrorAction SilentlyContinue
+
+Write-Host "Office activation cache cleared. Reboot and sign in again." -ForegroundColor Green
