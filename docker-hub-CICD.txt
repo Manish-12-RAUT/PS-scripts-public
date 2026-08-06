@@ -1,0 +1,134 @@
+Designed and implemented a CI/CD pipeline using Jenkins, GitHub, Docker, and Docker Hub. Automated Docker image builds on code commits, published versioned images to Docker Hub, and deployed updated containers to a Linux server using Docker Compose through a Jenkins deployment pipeline.
+
+
+git push >> code will be updated in GitHub >> Jenkins pipeline to run the code and build the image >> Jenkins pipeline will push the docker image to docker hub >> docker hub to push image in server/VM >> build docker container
+
+docker build -t ngo-web:latest .
+
+
+docker tag local-image:tagname new-repo:tagname
+docker push new-repo:tagname
+
+docker tag ngo-web:ngo-lab ngo-web:ngo-lab
+docker push ngo-web-repo:ngo-lab
+
+docker push manishraut12/ngo-web:ngo-lab
+
+docker push manishraut12/ngo-web:ngo-lab
+
+
+docker tag local-image-name your-username/repository-name:latest   
+
+docker tag ngo-web:latest manishraut12/ngo-web:latest
+
+docker push manishraut12/ngo-web:latest
+
+docker tag ngo_web:latest manishraut12/ngo-web:firstpush
+
+
+Groovy file:
+
+pipeline {
+    agent any
+
+    stages {
+
+        stage('Update Source Code') {
+            steps {
+                checkout([
+                     $class: 'GitSCM',
+                     branches: [[name: '*/docker-ngo-web']],
+                     userRemoteConfigs: [[
+                    url: 'https://github.com/Manish-12-RAUT/NGO-lab.git',
+                     credentialsId: '6abad636-cf42-4ab6-828e-882a06dd65cb'
+    ]]
+])
+            }
+        }
+
+        stage('Docker build image') {
+            steps {
+                dir('/home/ngo') {
+                    sh '''
+                        docker compose build
+                        '''
+                }
+            }
+        }
+
+
+        stage('Docker Hub Login') {
+    steps {
+        withCredentials([string(credentialsId: 'dockerhub-token', variable: 'DOCKERHUB_TOKEN')]) {
+            sh '''
+                echo "$DOCKERHUB_TOKEN" | docker login \
+                    -u manishraut12 \
+                    --password-stdin
+            '''
+        }
+    }
+}
+        
+
+         stage('docker tag that image') {
+            steps {
+                dir('/home/ngo') {
+                    sh '''
+                        docker tag ngo_web:latest manishraut12/ngo-web:firstpush
+                    '''
+                }
+            }
+        }
+
+         stage('docker push that image') {
+            steps {
+                dir('/home/ngo') {
+                    sh '''
+                        docker push manishraut12/ngo-web:firstpush
+                    '''
+                }
+            }
+        }
+
+        stage('clean that server - because wer are poor in compute') {
+            steps {
+                dir('/home/ngo') {
+                    sh '''
+                        docker system prune -a -f
+                    '''
+                }
+            }
+        }
+
+        stage('docker pull image') {
+            steps {
+                dir('/home/ngo') {
+                    sh '''
+                        docker pull manishraut12/ngo-web:firstpush
+                    '''
+                }
+            }
+        }
+
+        stage('docker container build') {
+            steps {
+                dir('/home/ngo') {
+                    sh '''
+                        docker compose up -d --force-recreate
+                    '''
+                }
+            }
+        }
+
+    }
+
+    post {
+        success {
+            echo 'Deployment completed successfully.'
+        }
+
+        failure {
+            echo 'Deployment failed.'
+        }
+    }
+}

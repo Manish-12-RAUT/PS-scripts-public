@@ -1,0 +1,60 @@
+pipeline {
+    agent any
+
+    stages {
+
+        stage('Update Source Code') {
+            steps {
+                checkout([
+                     $class: 'GitSCM',
+                     branches: [[name: '*/docker-ngo-web']],
+                     userRemoteConfigs: [[
+                    url: 'https://github.com/Manish-12-RAUT/NGO-lab.git',
+                     credentialsId: '6abad636-cf42-4ab6-828e-882a06dd65cb'
+    ]]
+])
+            }
+        }
+
+        stage('Docker compose down') {
+            steps {
+                dir('/home/ngo') {
+                    sh '''
+                        docker compose down
+                        '''
+                }
+            }
+        }
+
+        stage('Deploy compose build') {
+            steps {
+                dir('/home/ngo') {
+                    sh '''
+                        docker compose build --no-cache 
+                    '''
+                }
+            }
+        }
+
+        stage('Deploy compose up') {
+            steps {
+                dir('/home/ngo') {
+                    sh '''
+                        docker compose up -d
+                    '''
+                }
+            }
+        }
+
+    }
+
+    post {
+        success {
+            echo 'Deployment completed successfully.'
+        }
+
+        failure {
+            echo 'Deployment failed.'
+        }
+    }
+}
